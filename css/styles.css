@@ -1,0 +1,119 @@
+/* =====================================================================
+   TYPZO MARKETPLACE - PREMIUM DARK TECH THEME
+   Futuristic Cyberpunk & Clean Dark Interface
+   ===================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap');
+
+:root {
+  --primary-blue: #3b82f6;       /* Neon electric blue */
+  --primary-cyan: #06b6d4;       /* Cyber cyan */
+  --accent-purple: #8b5cf6;      /* Neon purple */
+  --accent-pink: #ec4899;        /* Hot pink */
+  --accent-amber: #f59e0b;       /* Warning amber */
+  --bg-deep: #07090e;            /* Deep void black */
+  --card-bg: rgba(15, 23, 42, 0.75); /* Frosted dark card */
+  --card-border: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-deep);
+  background-image: 
+    radial-gradient(circle at 10% 10%, rgba(37, 99, 235, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 90% 60%, rgba(139, 92, 246, 0.12) 0%, transparent 45%),
+    linear-gradient(rgba(7, 9, 14, 0.88), rgba(7, 9, 14, 0.94)),
+    url('../images/network-mesh.jpg');
+  background-attachment: fixed;
+  background-size: cover;
+  background-position: center;
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Custom Scrollbar for Dark Theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #090d16;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Glassmorphism Header */
+.glass-header {
+  background: rgba(8, 12, 22, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Glass Cards */
+.dark-card {
+  background: rgba(13, 19, 33, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(59, 130, 246, 0.5);
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.8), 0 0 20px rgba(59, 130, 246, 0.2);
+}
+
+/* Hero Neon Banner with Image */
+.hero-neon-banner {
+  background-image: 
+    linear-gradient(90deg, rgba(7, 9, 14, 0.95) 20%, rgba(7, 9, 14, 0.6) 65%, rgba(7, 9, 14, 0.4) 100%),
+    url('../images/neon-mountains.jpg');
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Tech Cable Mid Banner */
+.tech-cable-banner {
+  background-image: 
+    linear-gradient(90deg, rgba(7, 9, 14, 0.92) 15%, rgba(7, 9, 14, 0.5) 70%, rgba(7, 9, 14, 0.8) 100%),
+    url('../images/tech-cable.jpg');
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Glow Badges */
+.badge-neon-pink {
+  background: linear-gradient(135deg, #ec4899, #be185d);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(236, 72, 153, 0.4);
+}
+.badge-neon-cyan {
+  background: linear-gradient(135deg, #06b6d4, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(6, 182, 212, 0.4);
+}
+.badge-neon-amber {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+/* Drawer & Modal Backdrop */
+.modal-backdrop-dark {
+  background-color: rgba(3, 5, 10, 0.8);
+  backdrop-filter: blur(8px);
+}

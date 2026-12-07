@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typzo Admin Dashboard – Store Management Console</title>
+  
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Supabase JS SDK (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- ADMIN AUTH GUARD / LOGIN OVERLAY                                      -->
+  <!-- ===================================================================== -->
+  <div id="admin-login-overlay" class="fixed inset-0 bg-slate-950 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-8 shadow-2xl border border-slate-200 text-center space-y-5">
+      <div class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-black text-2xl mx-auto shadow-md">
+        T
+      </div>
+      <div>
+        <h2 class="text-xl font-black text-slate-900">Typzo Admin Console</h2>
+        <p class="text-xs text-slate-500 mt-1">Authorized store administrators only</p>
+      </div>
+
+      <form id="admin-login-form" class="space-y-4 text-left">
+        <div class="space-y-1">
+          <label class="text-xs font-bold text-slate-700">Admin Email</label>
+          <input required id="admin-email" type="email" placeholder="Enter your admin email" autocomplete="email" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold text-slate-700">Password</label>
+          <input required id="admin-password" type="password" placeholder="••••••••" autocomplete="current-password" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          <p class="text-[10px] text-right">
+            <a href="#" id="forgot-pwd-link" class="text-blue-600 hover:underline font-semibold">Forgot password?</a>
+          </p>
+        </div>
+        <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3 py-2 rounded-lg font-medium"></div>
+        <div id="login-success" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs px-3 py-2 rounded-lg font-medium"></div>
+        <button type="submit" id="login-submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow-md text-sm transition-all">
+          Enter Admin Portal
+        </button>
+      </form>
+
+      <a href="index.html" class="inline-block text-xs text-blue-600 font-semibold hover:underline">
+        ← Return to Customer Store
+      </a>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN ADMIN CONSOLE LAYOUT                                             -->
+  <!-- ===================================================================== -->
+  <div id="admin-app" class="flex flex-1 min-h-screen">
+    
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-slate-900 text-slate-300 p-6 flex flex-col justify-between hidden md:flex">
+      <div class="space-y-6">
+        <!-- Logo -->
+        <div class="flex items-center gap-2 text-white font-black text-xl">
+          <div class="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white text-base">T</div>
+          <span>Typ<span class="text-blue-500">zo</span> Admin</span>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="space-y-1.5 text-xs font-bold">
+          <button data-tab="overview" class="admin-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-blue-600 text-white">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Overview & Sales</span>
+          </button>
+          <button data-tab="products" class="admin-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+            <i data-lucide="package" class="w-4 h-4"></i>
+            <span>Product Inventory</span>
+          </button>
+          <button data-tab="orders" class="admin-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+            <i data-lucide="truck" class="w-4 h-4"></i>
+            <span>Orders & Dispatch</span>
+          </button>
+          <button data-tab="retailers" class="admin-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+            <i data-lucide="store" class="w-4 h-4"></i>
+            <span>Partner Retailers</span>
+          </button>
+          <button data-tab="coupons" class="admin-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+            <i data-lucide="tag" class="w-4 h-4"></i>
+            <span>Coupons & Offers</span>
+          </button>
+          <button data-tab="settings" class="admin-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span>Owner & Bank Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Footer Info & Logout -->
+      <div class="pt-6 border-t border-slate-800 space-y-3">
+        <div class="flex items-center gap-2 text-xs">
+          <div class="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center font-bold text-white">A</div>
+          <div>
+            <p class="font-bold text-white">Store Admin</p>
+            <p class="text-[10px] text-slate-500">typzo.official@gmail.com</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <a href="index.html" class="flex-1 text-center bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold py-2 rounded-lg">
+            View Store
+          </a>
+          <button id="admin-logout-btn" class="bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white p-2 rounded-lg">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 p-6 md:p-10 space-y-8 overflow-y-auto">
+      
+      <!-- TOP BAR -->
+      <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+        <div>
+          <h1 id="page-title" class="text-2xl font-black text-slate-900">Dashboard Overview</h1>
+          <p class="text-xs text-slate-500">Live operational data for Typzo Computer Accessories</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="db-status-badge" class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-full">
+            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span id="db-status-text">Checking Database…</span>
+          </span>
+          <a href="index.html" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm">
+            Launch Storefront ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------------------- -->
+      <!-- TAB 1: OVERVIEW & ANALYTICS                                   -->
+      <!-- ------------------------------------------------------------- -->
+      <section id="tab-overview" class="admin-tab space-y-6">
+        
+        <!-- STATS CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-400">
+              <span class="text-xs font-bold uppercase tracking-wider">Total Revenue</span>
+              <i data-lucide="indian-rupee" class="w-5 h-5 text-blue-600"></i>
+            </div>
+            <p id="stat-revenue" class="text-2xl font-black text-slate-900">₹0</p>
+            <p class="text-[11px] text-emerald-600 font-bold">↑ From completed & COD orders</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-400">
+              <span class="text-xs font-bold uppercase tracking-wider">Total Orders</span>
+              <i data-lucide="shopping-cart" class="w-5 h-5 text-purple-600"></i>
+            </div>
+            <p id="stat-orders" class="text-2xl font-black text-slate-900">0</p>
+            <p class="text-[11px] text-slate-500 font-medium">Recorded in database</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-400">
+              <span class="text-xs font-bold uppercase tracking-wider">Pending Dispatch</span>
+              <i data-lucide="clock" class="w-5 h-5 text-amber-500"></i>
+            </div>
+            <p id="stat-pending" class="text-2xl font-black text-amber-600">0</p>
+            <p class="text-[11px] text-amber-600 font-bold">Needs courier assignment</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-400">
+              <span class="text-xs font-bold uppercase tracking-wider">Live Products</span>
+              <i data-lucide="package" class="w-5 h-5 text-emerald-600"></i>
+            </div>
+            <p id="stat-products" class="text-2xl font-black text-slate-900">0</p>
+            <p class="text-[11px] text-emerald-600 font-bold">Across 10 accessories categories</p>
+          </div>
+        </div>
+
+        <!-- RECENT ORDERS TABLE -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-slate-900">Recent Customer Orders</h3>
+            <button class="nav-switch-orders text-xs font-bold text-blue-600 hover:underline">View All Orders →</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
+                <tr>
+                  <th class="p-3">Order ID</th>
+                  <th class="p-3">Customer</th>
+                  <th class="p-3">Items</th>
+                  <th class="p-3">Amount</th>
+                  <th class="p-3">Payment</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3">Action</th>
+                </tr>
+              </thead>
+              <tbody id="overview-orders-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ------------------------------------------------------------- -->
+      <!-- TAB 2: PRODUCTS MANAGEMENT                                    -->
+      <!-- ------------------------------------------------------------- -->
+      <section id="tab-products" class="admin-tab hidden space-y-6">
+        
+        <div class="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
+          <div>
+            <h3 class="font-bold text-base text-slate-900">Manage Catalogue & Stock</h3>
+            <p class="text-xs text-slate-500">Update prices, stock availability, and specifications</p>
+          </div>
+          <button id="add-product-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add New Product</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
+                <tr>
+                  <th class="p-3">Item</th>
+                  <th class="p-3">Category</th>
+                  <th class="p-3">Selling Price</th>
+                  <th class="p-3">Retailer Cost</th>
+                  <th class="p-3">Gross Margin</th>
+                  <th class="p-3">Stock Units</th>
+                  <th class="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ------------------------------------------------------------- -->
+      <!-- TAB 3: ORDERS & DISPATCH MANAGEMENT                           -->
+      <!-- ------------------------------------------------------------- -->
+      <section id="tab-orders" class="admin-tab hidden space-y-6">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base text-slate-900">All Store Orders, Payment Verification & Fulfilment</h3>
+            <p class="text-xs text-slate-500">Orders are stored in Supabase. Verify payment before handing off to a partner retailer.</p>
+          </div>
+          <button id="refresh-orders-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Refresh Data</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
+                <tr>
+                  <th class="p-3">Order ID</th>
+                  <th class="p-3">Customer</th>
+                  <th class="p-3">Delivery Address</th>
+                  <th class="p-3">Items & Qty</th>
+                  <th class="p-3">Total & Margin</th>
+                  <th class="p-3">Payment & Verification</th>
+                  <th class="p-3">Retailer & Settlement</th>
+                  <th class="p-3">Status & Courier</th>
+                  <th class="p-3">Manage</th>
+                </tr>
+              </thead>
+              <tbody id="all-orders-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------- -->
+      <!-- TAB 3B: PARTNER RETAILERS (PRIVATE FULFILMENT NETWORK)        -->
+      <!-- ------------------------------------------------------------- -->
+      <section id="tab-retailers" class="admin-tab hidden space-y-6">
+        <div class="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
+          <div>
+            <h3 class="font-bold text-base text-slate-900">Partner Retailers & Fulfilment Suppliers</h3>
+            <p class="text-xs text-slate-500">Manage suppliers who pack and ship directly to customers (private — never shown to shoppers)</p>
+          </div>
+          <button id="add-retailer-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Partner Retailer</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
+                <tr>
+                  <th class="p-3">Retailer / Business</th>
+                  <th class="p-3">Contact Person</th>
+                  <th class="p-3">Phone & Email</th>
+                  <th class="p-3">Location</th>
+                  <th class="p-3">Payout Details</th>
+                  <th class="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="retailers-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------- -->
+      <!-- TAB 4: COUPONS & OFFERS                                       -->
+      <!-- ------------------------------------------------------------- -->
+      <section id="tab-coupons" class="admin-tab hidden space-y-6">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <h3 class="font-bold text-base text-slate-900">Promotional Coupons</h3>
+          <p class="text-xs text-slate-500">Active discount coupons for customer cart checkout</p>
+        </div>
+
+        <div id="coupons-container" class="grid sm:grid-cols-3 gap-4">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------- -->
+      <!-- TAB 5: OWNER & BANK PAYMENT SETTINGS                          -->
+      <!-- ------------------------------------------------------------- -->
+      <section id="tab-settings" class="admin-tab hidden space-y-6">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base text-slate-900">Owner Profile, Store Modes &amp; Private Bank Vault</h3>
+            <p class="text-xs text-slate-500">Private payout banking details are stored AES-256 encrypted for Admin access only — never exposed to customers, demo visitors, or retailers.</p>
+          </div>
+          <span class="bg-slate-100 text-slate-700 text-[11px] font-bold px-3 py-1 rounded-full">Catalog Launch Mode Ready (Payments Optional)</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          <!-- ADMIN SECURITY CREDENTIALS & CHECKOUT TOGGLES -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center gap-2 text-slate-900 font-bold text-sm pb-2 border-b border-slate-100">
+              <i data-lucide="shield-check" class="w-4 h-4 text-blue-600"></i>
+              <span>Admin Profile &amp; Store Checkout Modes</span>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="font-bold text-slate-700">Owner Admin Email</label>
+                <input id="set-admin-email" type="email" readonly class="w-full mt-1 p-2 border border-slate-200 bg-slate-50 text-slate-600 rounded-lg outline-none font-medium">
+              </div>
+
+              <div>
+                <label class="font-bold text-slate-700">Support Phone / WhatsApp</label>
+                <input id="set-support-phone" type="tel" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-medium">
+              </div>
+
+              <div>
+                <label class="font-bold text-slate-700">Store UPI Handle (Optional — Inactive while Checkout Off)</label>
+                <input id="set-upi-id" type="text" placeholder="Optional — only needed when enabling UPI checkout later" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-mono font-bold text-blue-600">
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 space-y-2">
+                <p class="font-bold text-slate-800">Payment Gateway &amp; Checkout Modes (Keep OFF for Catalog-Only Launch)</p>
+                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input id="set-razorpay-enabled" type="checkbox" class="rounded text-blue-600">
+                  <span>Enable Razorpay Online Checkout (requires Edge Functions + Secrets)</span>
+                </label>
+                <div>
+                  <label class="font-bold text-slate-700">Razorpay Public Key ID (never enter Secret here)</label>
+                  <input id="set-razorpay-key-id" type="text" placeholder="rzp_test_... or rzp_live_..." class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-mono text-xs">
+                </div>
+                <div class="flex gap-4 pt-1">
+                  <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                    <input id="set-upi-enabled" type="checkbox" class="rounded text-blue-600">
+                    <span>Manual UPI Pending Verify</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                    <input id="set-cod-enabled" type="checkbox" class="rounded text-blue-600">
+                    <span>Cash on Delivery</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span id="settings-save-feedback" class="text-xs font-bold text-emerald-600 hidden">✓ Store settings saved!</span>
+              <button id="save-settings-btn" type="button" class="ml-auto bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Save Store Modes</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- OWNER BANK ACCOUNT SETTINGS (PRIVATE ENCRYPTED VAULT) -->
+          <div id="owner-bank-card" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2 text-slate-900 font-bold text-sm">
+                <i data-lucide="lock" class="w-4 h-4 text-emerald-600"></i>
+                <span>Owner Bank Account Settings</span>
+              </div>
+              <span id="bank-vault-status-badge" class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2.5 py-1 rounded-full">Loading Vault…</span>
+            </div>
+
+            <div id="bank-demo-locked-notice" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 rounded-xl font-medium">
+              Owner banking details are blocked in Demo/Staging mode and never stored in browser storage. Open the live Admin Console after signing in as administrator to view or update your private bank vault.
+            </div>
+
+            <div id="owner-bank-form-fields" class="space-y-3 text-xs">
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900">
+                <b>Private Payout Vault:</b> Encrypted at rest in Supabase (`owner_bank_accounts`). Masked to last 4 digits (`•••• •••• 5447`) by default. Payment collection remains <b>inactive</b> until you enable a gateway later.
+              </div>
+
+              <div>
+                <label class="font-bold text-slate-700">Account Holder Name *</label>
+                <input id="set-account-holder" type="text" autocomplete="off" placeholder="Account holder full name" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-medium">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="font-bold text-slate-700">Bank Name *</label>
+                  <input id="set-bank-name" type="text" autocomplete="off" placeholder="Bank name" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-medium">
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700">Branch *</label>
+                  <input id="set-branch" type="text" autocomplete="off" placeholder="Branch name" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-medium">
+                </div>
+              </div>
+
+              <div>
+                <label class="font-bold text-slate-700">IFSC Code *</label>
+                <input id="set-ifsc-code" type="text" autocomplete="off" maxlength="11" placeholder="11-character IFSC" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-mono uppercase">
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between">
+                  <label class="font-bold text-slate-700">Bank Account Number (Masked by Default)</label>
+                  <span id="bank-masked-summary" class="text-[11px] font-mono font-bold text-slate-600">Not saved yet</span>
+                </div>
+                <div class="flex items-center gap-2 mt-1">
+                  <input id="set-account-number" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter full account number once (e.g. digits ending in 5447)" class="flex-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 font-mono font-bold">
+                  <button id="toggle-bank-reveal-btn" type="button" class="px-3 py-2 border border-slate-300 hover:bg-slate-50 rounded-lg text-[11px] font-bold text-slate-700 whitespace-nowrap">
+                    Show Full
+                  </button>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">Leave blank when updating Bank/Branch/IFSC to keep your already-saved encrypted account number unchanged.</p>
+              </div>
+
+              <div id="bank-vault-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3 py-2 rounded-lg font-medium"></div>
+              <div id="bank-save-feedback" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs px-3 py-2 rounded-lg font-bold">✓ Private bank account encrypted and saved in Supabase!</div>
+
+              <div class="pt-2 flex justify-end">
+                <button id="save-bank-vault-btn" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-1.5">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i>
+                  <span>Save Bank Account Securely</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ADD / EDIT PRODUCT MODAL -->
+  <div id="product-modal" class="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="product-modal-title" class="font-bold text-base text-slate-900">Add New Product</h3>
+        <button id="product-modal-close" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="product-form" class="space-y-3 text-xs">
+        <input type="hidden" id="p-form-id">
+        
+        <div>
+          <label class="font-bold text-slate-700">Product Title *</label>
+          <input required id="p-form-title" type="text" placeholder="e.g. Typzo Silent Wireless Mouse" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700">Category *</label>
+            <select id="p-form-category" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+              <option value="keyboards">Keyboards</option>
+              <option value="mice">Computer Mice</option>
+              <option value="mousepads">Mouse Pads & Mats</option>
+              <option value="laptop-stands">Laptop Stands</option>
+              <option value="cooling-pads">Cooling Pads</option>
+              <option value="usb-hubs">USB Hubs & Docks</option>
+              <option value="adapters">Adapters</option>
+              <option value="cables">Cables</option>
+              <option value="webcams">Webcams</option>
+              <option value="gaming-controllers">Gaming Controllers</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">Brand Name</label>
+            <input id="p-form-brand" type="text" placeholder="Typzo Select" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="font-bold text-slate-700">Selling Price (₹) *</label>
+            <input required id="p-form-price" type="number" min="1" placeholder="999" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">MRP / Original (₹)</label>
+            <input id="p-form-original" type="number" min="1" placeholder="1999" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">Retailer Cost (₹)</label>
+            <input id="p-form-retailer-cost" type="number" min="0" placeholder="600" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">Stock Count *</label>
+            <input required id="p-form-stock" type="number" min="0" placeholder="25" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="font-bold text-slate-700">Primary Partner Retailer (Private)</label>
+          <select id="p-form-retailer-id" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+            <option value="">-- Unassigned --</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="font-bold text-slate-700">Product Image URL *</label>
+          <input required id="p-form-image" type="url" placeholder="https://images.unsplash.com/..." class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+          <label class="font-bold text-slate-700">Description</label>
+          <textarea id="p-form-desc" rows="3" placeholder="Write detailed product features and specifications..." class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600"></textarea>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow mt-2">
+          Save Product
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT PARTNER RETAILER MODAL -->
+  <div id="retailer-modal" class="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="retailer-modal-title" class="font-bold text-base text-slate-900">Partner Retailer Details</h3>
+        <button id="retailer-modal-close" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="retailer-form" class="space-y-3 text-xs">
+        <input type="hidden" id="r-form-id">
+        <div>
+          <label class="font-bold text-slate-700">Retailer / Business Name *</label>
+          <input required id="r-form-name" type="text" placeholder="e.g. TechZone Distributors" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700">Contact Person</label>
+            <input id="r-form-contact" type="text" placeholder="Name" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">Phone *</label>
+            <input required id="r-form-phone" type="tel" placeholder="+91 ..." class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700">City</label>
+            <input id="r-form-city" type="text" placeholder="Delhi / Bengaluru" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">State</label>
+            <input id="r-form-state" type="text" placeholder="State" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+          </div>
+        </div>
+        <div>
+          <label class="font-bold text-slate-700">Email</label>
+          <input id="r-form-email" type="email" placeholder="supplier@example.com" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+        </div>
+        <div>
+          <label class="font-bold text-slate-700">Settlement UPI / Bank Details (Private)</label>
+          <input id="r-form-payout" type="text" placeholder="UPI ID or Account / IFSC for supplier payouts" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow mt-2">
+          Save Retailer
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ORDER VERIFICATION, RETAILER HANDOFF & DISPATCH MODAL -->
+  <div id="dispatch-modal" class="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Manage Order <span id="d-modal-order-num" class="font-mono text-blue-600"></span></h3>
+          <p id="d-modal-cust-summary" class="text-[11px] text-slate-500"></p>
+        </div>
+        <button id="dispatch-modal-close" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- PAYMENT VERIFICATION PANEL -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-slate-800 block">Payment Verification Status: <span id="d-pay-status-badge" class="font-mono text-blue-700"></span></span>
+            <span id="d-pay-ref-info" class="text-[11px] text-slate-500"></span>
+          </div>
+          <span class="font-black text-sm text-slate-900">Order Total: <span id="d-pay-order-total">₹0</span></span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btn-verify-upi-paid" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-[11px]">
+            Confirm Bank Receipt & Mark PAID
+          </button>
+          <button type="button" id="btn-authorize-cod" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-3 py-1.5 rounded-lg text-[11px]">
+            Authorize COD
+          </button>
+          <button type="button" id="btn-mark-pay-failed" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 rounded-lg text-[11px]">
+            Reject / Payment Failed
+          </button>
+          <button type="button" id="btn-mark-refunded" class="bg-slate-700 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg text-[11px]">
+            Mark Refunded
+          </button>
+        </div>
+      </div>
+
+      <form id="dispatch-form" class="space-y-3 text-xs">
+        <input type="hidden" id="d-form-order-id">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700">Order Status</label>
+            <select id="d-form-status" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+              <option value="payment_pending">Payment Pending</option>
+              <option value="awaiting_manual_verification">Awaiting Manual Verification</option>
+              <option value="payment_failed">Payment Failed</option>
+              <option value="paid_verified">Paid / Verified</option>
+              <option value="awaiting_retailer_confirmation">Awaiting Retailer Confirmation</option>
+              <option value="processing">Processing</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="refunded">Refunded</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">Assigned Retailer (Private)</label>
+            <select id="d-form-retailer-id" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+              <option value="">-- Select Retailer --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- RETAILER ECONOMICS (PRIVATE) -->
+        <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-3 space-y-2">
+          <p class="font-bold text-slate-800">Private Typzo Margin & Retailer Settlement</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Retailer Cost (₹)</label>
+              <input id="d-form-retailer-cost" type="number" min="0" step="0.01" class="w-full mt-1 p-1.5 border border-slate-300 rounded bg-white">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Other Expenses (₹)</label>
+              <input id="d-form-other-expenses" type="number" min="0" step="0.01" class="w-full mt-1 p-1.5 border border-slate-300 rounded bg-white">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Gross Margin</label>
+              <p id="d-calc-gross-margin" class="mt-2 font-black text-emerald-700">₹0</p>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Net Profit</label>
+              <p id="d-calc-net-profit" class="mt-2 font-black text-blue-700">₹0</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Retailer Fulfilment</label>
+              <select id="d-form-fulfilment-status" class="w-full mt-1 p-1.5 border border-slate-300 rounded bg-white">
+                <option value="unassigned">Unassigned</option>
+                <option value="awaiting_handoff">Awaiting Handoff</option>
+                <option value="handed_off">Handed Off</option>
+                <option value="confirmed_by_retailer">Confirmed by Retailer</option>
+                <option value="packed">Packed</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Retailer Settlement</label>
+              <select id="d-form-settlement-status" class="w-full mt-1 p-1.5 border border-slate-300 rounded bg-white">
+                <option value="unpaid">Unpaid</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="settled">Settled</option>
+                <option value="on_hold">On Hold</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Payout Ref</label>
+              <input id="d-form-settlement-ref" type="text" placeholder="NEFT/UPI Ref" class="w-full mt-1 p-1.5 border border-slate-300 rounded bg-white font-mono">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700">Courier Partner</label>
+            <select id="d-form-courier" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600">
+              <option value="">-- Select Courier --</option>
+              <option value="BlueDart Express">BlueDart Express</option>
+              <option value="Delhivery">Delhivery</option>
+              <option value="DTDC Express">DTDC Express</option>
+              <option value="India Post Speed Post">India Post Speed Post</option>
+              <option value="Shadowfax">Shadowfax</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">AWB Tracking Number</label>
+            <input id="d-form-tracking" type="text" placeholder="e.g. BD-89102482" class="w-full mt-1 p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 uppercase font-mono">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+            <input id="d-form-authorize-handoff" type="checkbox" class="rounded text-blue-600">
+            <span>Authorize Retailer Handoff (requires Paid / COD)</span>
+          </label>
+          <button type="button" id="btn-copy-handoff-slip" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-lg text-[11px]">
+            Copy Retailer Handoff Details
+          </button>
+        </div>
+
+        <div id="d-modal-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3 py-2 rounded-lg font-medium"></div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow mt-2">
+          Save Order, Retailer & Dispatch
+        </button>
+      </form>
+
+      <!-- AUDIT TRAIL -->
+      <div class="border-t border-slate-100 pt-3 space-y-1.5">
+        <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Payment & Order Audit Trail</p>
+        <div id="d-modal-audit-logs" class="max-h-36 overflow-y-auto space-y-1 text-[11px] bg-slate-50 p-2.5 rounded-xl border border-slate-200"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/env-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin-bundle.js"></script>
+</body>
+</html>
